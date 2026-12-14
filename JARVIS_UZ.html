@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>JARVIS UZ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 34%,#102d49,#07111f 65%);color:#eafaff;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center;padding:22px}
+main{width:min(100%,480px);text-align:center}
+h1{font-size:38px;letter-spacing:5px;color:#62e5ff;margin:8px 0}
+.sub{font-size:12px;letter-spacing:2px;color:#9bb9ca}
+.orb{width:190px;height:190px;border:2px solid #35d9ff;border-radius:50%;margin:34px auto 24px;display:grid;place-items:center;box-shadow:0 0 22px #00cfff, inset 0 0 25px #087ca0;color:#7cecff;font-size:66px}
+.orb.listening{animation:pulse 1.1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 45px #00d9ff,inset 0 0 35px #087ca0;transform:scale(1.03)}}
+button{border:0;border-radius:30px;padding:15px 24px;font-size:17px;font-weight:bold;background:#36d7fa;color:#061421;min-width:220px}
+button:active{transform:scale(.98)}
+#status{min-height:48px;margin:22px 0 8px;font-size:17px}
+#heard{color:#a9c5d5;min-height:38px;font-size:14px}
+.small{color:#9bb0c0;font-size:12px;line-height:1.6;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+  <div class="sub">SHAXSIY OVOZLI YORDAMCHI</div>
+  <h1>J.A.R.V.I.S</h1>
+  <div class="orb" id="orb">◉</div>
+  <button id="listen">🎙 JARVIS, TINGLA</button>
+  <div id="status">Salom! Buyruq berish uchun tugmani bosing.</div>
+  <div id="heard"></div>
+  <div class="small">Buyruqlar: “salom”, “soat nechchi”, “bugun sana”, “YouTube och”, “Google qidir ...”, “yordam”.<br>Ovozli tanish va o‘zbekcha ovoz telefon/brauzer imkoniyatiga bog‘liq.</div>
+</main>
+<script>
+const statusEl=document.getElementById('status');
+const heardEl=document.getElementById('heard');
+const orb=document.getElementById('orb');
+const btn=document.getElementById('listen');
+function speak(text){
+  statusEl.textContent=text;
+  if(!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='uz-UZ';
+  const voices=window.speechSynthesis.getVoices();
+  const uz=voices.find(v=>v.lang.toLowerCase().startsWith('uz'));
+  if(uz) u.voice=uz;
+  window.speechSynthesis.speak(u);
+}
+function command(raw){
+  const c=raw.toLowerCase().trim();
+  if(c.includes('salom')) speak('Assalomu alaykum! Men JARVISman. Sizga qanday yordam beray?');
+  else if(c.includes('soat')||c.includes('vaqt')) speak('Hozir soat '+new Date().toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}));
+  else if(c.includes('sana')||c.includes('bugun')) speak('Bugungi sana '+new Date().toLocaleDateString('uz-UZ'));
+  else if(c.includes('youtube')) {speak('YouTube ochilmoqda.');setTimeout(()=>location.href='https://m.youtube.com',500);}
+  else if(c.startsWith('google qidir')||c.startsWith('qidir')){
+    const q=c.replace(/^google qidir|^qidir/,'').trim();
+    if(!q) speak('Nimani qidiray?');
+    else {speak(q+' bo‘yicha qidiruv ochilmoqda.');setTimeout(()=>location.href='https://www.google.com/search?q='+encodeURIComponent(q),500);}
+  } else if(c.includes('yordam')) speak('Men salomlashaman, vaqt va sanani aytaman, YouTube va Google qidiruvini ochaman.');
+  else speak('Bu buyruqni hali bilmayman. Yordam deb ayting.');
+}
+btn.addEventListener('click',()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){speak('Bu brauzer ovozdan matnga aylantirishni qo‘llamaydi. Chrome brauzerida qayta ochib ko‘ring.');return;}
+  const rec=new SR();
+  rec.lang='uz-UZ';
+  rec.interimResults=false;
+  rec.maxAlternatives=1;
+  rec.onstart=()=>{statusEl.textContent='Tinglayapman...';orb.classList.add('listening');btn.disabled=true;};
+  rec.onresult=e=>{const t=e.results[0][0].transcript;heardEl.textContent='Siz: '+t;command(t);};
+  rec.onerror=e=>{statusEl.textContent='Ovoz aniqlanmadi ('+e.error+'). Mikrofon ruxsatini va internetni tekshiring.';};
+  rec.onend=()=>{orb.classList.remove('listening');btn.disabled=false;};
+  try{rec.start();}catch(e){statusEl.textContent='Mikrofonni qayta ishga tushirish uchun tugmani yana bosing.';orb.classList.remove('listening');btn.disabled=false;}
+});
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+</script>
+</body>
+</html>
